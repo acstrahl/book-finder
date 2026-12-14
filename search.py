@@ -63,7 +63,7 @@ idx_to_chunk_id = [
     for m in chunk_metadata
 ]
 
-def bm25_search(query_text, limit=5):
+def bm25_search(query_text, limit=5, genre_filter=None):
     """Search using BM25 keyword matching."""
     tokenized_query = simple_tokenize(query_text)
     scores = bm25.get_scores(tokenized_query)
@@ -79,6 +79,10 @@ def bm25_search(query_text, limit=5):
 
         chunk_id = idx_to_chunk_id[int(idx)]
         meta = chunk_by_id[chunk_id]
+
+        if genre_filter and genre_filter not in meta["genres"]:
+            continue
+
         book_id = meta["book_id"]
 
         if book_id in seen_books:
@@ -289,21 +293,34 @@ def hybrid_search(
     return final_results
 
 if __name__ == "__main__":
-    query = "A young apprentice discovers a hidden world of magic"
+    query = "learn data skills fun"
+    genre_filter = None
+
+    print(f"\nQuery: {query}")
+    print(f"Genre filter: {genre_filter or 'All genres'}")
 
     # Test BM25 search
-    bm25_results = bm25_search(query, limit=5)
+    bm25_results = bm25_search(
+        query,
+        limit=5,
+        genre_filter=genre_filter
+    )
 
     print("\nTop 5 BM25 results:")
 
     for r in bm25_results:
+        print(f"Genres: {', '.join(r['genres'])}")
         print(
             f"Score: {r['score']:.3f} - "
             f"{r['title']} by {r['author']}"
         )
 
     # Test vector search
-    vector_results = vector_search_qdrant(query, limit=100)
+    vector_results = vector_search_qdrant(
+        query,
+        limit=100,
+        genre_filter=genre_filter
+    )
 
     print("\nTop 5 vector search results:")
 
@@ -315,6 +332,7 @@ if __name__ == "__main__":
 
         seen_books.add(r["book_id"])
 
+        print(f"Genres: {', '.join(r['genres'])}")
         print(
             f"Similarity: {r['similarity']:.3f} - "
             f"{r['title']} by {r['author']}"
@@ -328,6 +346,7 @@ if __name__ == "__main__":
         query,
         alpha=0.5,
         limit=5,
+        genre_filter=genre_filter,
         vector_results=vector_results
     )
 

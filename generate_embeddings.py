@@ -89,11 +89,6 @@ chunk_by_id = {
     for m in chunk_metadata
 }
 
-text_by_id = {
-    m["chunk_id"]: chunk
-    for m, chunk in zip(chunk_metadata, all_chunks)
-}
-
 
 # Validate chunk counts and IDs
 assert len(all_chunks) == len(chunk_metadata), "Chunk and metadata counts differ."
